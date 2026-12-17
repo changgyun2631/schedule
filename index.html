@@ -491,7 +491,7 @@ function chips(){
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.c;try{localStorage.setItem('schedule-cat',cat)}catch(_){}render()};
 // 완료: 한 번 탭 → 바로 끝난 것으로 보이고 5초 안에 '되돌리기' 가능 → 5초 뒤 ntfy 비밀 주소로 서명한 요청을 보낸다(내 PC의 봇이 읽어 처리).
 // 열쇠(data.done)가 없으면 예전 방식(GitHub 이슈 화면)으로 대신한다.
-const REPO='changgyun2631/schedule',pk=x=>x.id+'|'+x.date;
+const REPO='changgyun2631/schedule',RELAY='https://schedule-relay.cgplaner.workers.dev/',pk=x=>x.id+'|'+x.date;
 const pend=new Map();   // 키 -> 누른 시각. 새 데이터에서 끝난 것으로 확인되기 전까지 화면에서 끝난 것으로 보인다
 try{for(const [k,t] of Object.entries(JSON.parse(localStorage.getItem('schedule-pend')||'{}')))if(Date.now()-t<9e5)pend.set(k,t)}catch(_){}
 const queued=new Map();let interrupted=false;
@@ -538,7 +538,7 @@ async function sendAct(a,{id,text}={}){
   const ts=Math.floor(Date.now()/1000),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=hex(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(`${a}|${id??''}|${text??''}|${ts}`)));
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-  try{const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:JSON.stringify({a,id,text,ts,sig}),signal:controller.signal});if(!r.ok)throw new Error(r.status)}
+  try{const r=await fetch(RELAY+topic,{method:'POST',body:JSON.stringify({a,id,text,ts,sig}),signal:controller.signal});if(!r.ok)throw new Error(r.status)}
   finally{clearTimeout(timeout)}
 }
 const ACT={done:['완료 처리해요','완료를','완료'],snooze:['내일로 미뤄요','미루기를','미루기'],del:['지워요','삭제를','삭제']};

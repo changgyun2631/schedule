@@ -146,7 +146,7 @@ test('encrypted entry and edit drafts survive reload and only return after unloc
   await page.locator('#editClose').click();
   await page.locator('#tl .ed[data-id="2"]').click();
   assert.equal(await page.locator('#editText').inputValue(), '다른 일정의 수정 초안');
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false, 'restoring a draft never submits it');
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false, 'restoring a draft never submits it');
 });
 
 test('a long pasted memo is encrypted and restored without exceeding browser argument limits', async t => {
@@ -170,7 +170,7 @@ test('a restored pending edit checks its receipt and keeps the same identity for
   await page.locator('#editText').fill('새로고침해도 중복 전송하지 않을 수정');
   await page.locator('#editSave').click();
   await waitForDraft(page, d => d.edits.some(e => e.id === 1 && e.sent));
-  const first = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const first = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   await page.reload();
   await page.locator('#pw').fill('preview');
   await page.locator('#go').click();
@@ -178,13 +178,13 @@ test('a restored pending edit checks its receipt and keeps the same identity for
   await page.locator('#actions .edit-resume[data-id="1"]').click();
   assert.equal(await page.locator('#editText').inputValue(), '새로고침해도 중복 전송하지 않을 수정');
   assert.equal(await page.locator('#editSave').isDisabled(), true);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1);
   await page.clock.install();
   await page.clock.fastForward(121000);
   await page.waitForFunction(() => !document.getElementById('editSave').disabled);
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
-  const second = JSON.parse(requests.filter(r => r.url().includes('ntfy.sh')).at(-1).postDataJSON().text);
+  const second = JSON.parse(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postDataJSON().text);
   assert.equal(second.rid, first.rid);
   const updated = structuredClone(fixture);
   updated.items[0].text = second.changes.text;
@@ -276,7 +276,7 @@ test('blocked draft storage reports the limit while schedule submission remains 
   await page.locator('#editClose').click();
   await page.locator('#saddf button[type=submit]').click();
   await page.locator('#spend').waitFor({state: 'visible'});
-  assert.equal(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text, '연결된 앱에서 보낼 수 있는 내용');
+  assert.equal(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text, '연결된 앱에서 보낼 수 있는 내용');
 });
 
 test('an unreadable draft never blocks unlock or gets silently overwritten', async t => {
@@ -343,9 +343,9 @@ test('reopening during addition restores the text and warns before a manual rese
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {await held; await route.fulfill({status: 200, body: '{}'})});
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {await held; await route.fulfill({status: 200, body: '{}'})});
   await page.locator('#sadd').fill('내일 전송 중이던 추가 내용');
-  const sending = page.waitForRequest('https://ntfy.sh/**');
+  const sending = page.waitForRequest('https://schedule-relay.cgplaner.workers.dev/**');
   await page.locator('#saddf button[type=submit]').click();
   await sending;
   await waitForDraft(page, d => d.submitting.saddf);
@@ -356,7 +356,7 @@ test('reopening during addition restores the text and warns before a manual rese
   assert.equal(await page.locator('#sadd').inputValue(), '내일 전송 중이던 추가 내용');
   assert.equal(await page.locator('#svoiceState').isVisible(), true);
   assert.match(await page.locator('#svoiceState').innerText(), /이미 등록됐는지/);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1, 'reopening never repeats an uncertain addition');
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1, 'reopening never repeats an uncertain addition');
   await page.locator('#sadd').fill('내일 새로 작성할 다음 내용');
   await waitForDraft(page, d => d.sadd === '내일 새로 작성할 다음 내용' && !d.submitting.saddf);
 });
@@ -377,7 +377,7 @@ test('a restored unsent edit can be discarded without deleting the schedule', as
   await discard.click();
   await page.waitForFunction(name => localStorage.getItem(name) === null, draftStorage);
   assert.equal(await page.locator('#editor').isVisible(), false);
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false);
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false);
   await page.locator('#tl .ed[data-id="1"]').click();
   assert.equal(await page.locator('#editText').inputValue(), fixture.items[0].text);
   await page.locator('#editText').fill('반영 확인이 필요한 수정');
@@ -417,10 +417,10 @@ test('date and spoken number deletion commands use the existing signed deletion 
     assert.equal(await page.locator('#sadd').inputValue(), '');
     if(text !== commands.at(-1)) await page.locator('#actions .undo[data-k="x|46"]').click();
   }
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false, 'deletion keeps the undo period');
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false, 'deletion keeps the undo period');
   await page.clock.runFor(5500);
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('삭제를 보냈어요'));
-  const actions = requests.filter(r => r.url().includes('ntfy.sh')).map(r => r.postDataJSON());
+  const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => r.postDataJSON());
   assert.equal(actions.length, 1);
   assert.equal(actions[0].a, 'del');
   assert.equal(actions[0].id, 46);
@@ -437,14 +437,14 @@ test('ambiguous, invalid and missing deletion targets never become new schedules
     await page.locator('#saddf button[type=submit]').click();
     assert.equal(await page.locator('#sadd').inputValue(), text);
     assert.equal(await page.locator('#actions .undo').count(), 0);
-    assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false, text);
+    assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false, text);
     assert.equal(await page.locator('#svoiceState').isVisible(), true, 'command feedback stays next to the input');
   }
   await page.locator('#tabM').click();
   await page.locator('#madd').fill('20일 없는 내용 제거해줘');
   await page.locator('#maddf button[type=submit]').click();
   assert.equal(await page.locator('#mcommandState').isVisible(), true, 'memo entry also reports an unresolved deletion');
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false);
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false);
   await page.locator('#tabS').click();
   await page.locator('#sadd').waitFor({state: 'visible'});
   await page.locator('#sadd').fill('#47 제거해줘');
@@ -462,7 +462,7 @@ test('deletion words inside an ordinary schedule or memo still add the content',
   await page.locator('#madd').fill('삭제해줘라는 말 기억');
   await page.locator('#maddf button[type=submit]').click();
   await page.locator('#mpend').waitFor({state: 'visible'});
-  const actions = requests.filter(r => r.url().includes('ntfy.sh')).map(r => r.postDataJSON());
+  const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => r.postDataJSON());
   assert.deepEqual(actions.map(a => [a.a, a.text]), [['add', '내일 삭제할 파일 확인'], ['add', '#메모 삭제해줘라는 말 기억']]);
 });
 
@@ -472,7 +472,7 @@ test('speech can prepare a deletion command without deleting before confirmation
   await page.evaluate(() => speechInstances[0].emit('샵사십육 제거해줘'));
   assert.equal(await page.locator('#saddf button[type=submit]').innerText(), '삭제');
   assert.equal(await page.locator('#saddf button[type=submit]').isDisabled(), true);
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false);
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false);
   await page.locator('#saddf').evaluate(form => form.requestSubmit());
   assert.equal(await page.locator('#actions .undo').count(), 0, 'a submit event during speech recognition cannot start deletion');
   await page.evaluate(() => speechInstances[0].onend());
@@ -483,7 +483,7 @@ test('speech can prepare a deletion command without deleting before confirmation
   await page.locator('#app').waitFor({state: 'visible'});
   assert.equal(await page.locator('#sadd').inputValue(), '샵사십육 제거해줘');
   assert.equal(await page.locator('#saddf button[type=submit]').innerText(), '삭제');
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false, 'restoring recognized speech never executes the command');
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false, 'restoring recognized speech never executes the command');
   await page.locator('#saddf button[type=submit]').click();
   assert.equal(await page.locator('#actions .undo[data-k="x|46"]').count(), 1);
 });
@@ -530,7 +530,7 @@ test('voice input replaces interim speech and only sends after explicit confirma
   assert.equal(await page.locator('#sadd').inputValue(), '내일 오후 세');
   await page.evaluate(() => speechInstances[0].emit('오후 3시', '거래처 미팅'));
   assert.equal(await page.locator('#sadd').inputValue(), '내일 오후 3시 거래처 미팅');
-  assert.equal(requests.some(r => r.url().includes('ntfy.sh')), false, 'speaking never saves an unreviewed schedule');
+  assert.equal(requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false, 'speaking never saves an unreviewed schedule');
   if(process.env.UI_SCREENSHOTS) await page.screenshot({animations: 'disabled', path: join(process.env.UI_SCREENSHOTS, 'mobile-voice-listening.png')});
   await page.locator('#svoice').click();
   assert.equal(await page.evaluate(() => speechInstances[0].stopped), true, 'the same button stops listening');
@@ -539,7 +539,7 @@ test('voice input replaces interim speech and only sends after explicit confirma
   await page.locator('#sadd').fill('내일 오후 3시 거래처 미팅 #미팅');
   await page.locator('#saddf button[type=submit]').click();
   await page.locator('#spend').waitFor({state: 'visible'});
-  const actions = requests.filter(r => r.url().includes('ntfy.sh'));
+  const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev'));
   assert.equal(actions.length, 1);
   assert.equal(actions[0].postDataJSON().text, '내일 오후 3시 거래처 미팅 #미팅');
 });
@@ -666,7 +666,7 @@ test('editing sends a signed field patch and waits for the actual saved result',
   await page.locator('#editCat').selectOption('개인');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editSave').disabled);
-  const body = requests.find(r => r.url().includes('ntfy.sh')).postDataJSON();
+  const body = requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON();
   assert.equal(body.a, 'edit');
   assert.equal(body.id, 1);
   const command = JSON.parse(body.text);
@@ -703,7 +703,7 @@ test('closing the editor preserves its draft and a rejected edit keeps the input
   await page.locator('#tl .ed[data-id="1"]').click();
   assert.equal(await page.locator('#editText').inputValue(), '남겨 둘 수정 내용');
   await page.locator('#editSave').click();
-  const command = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const command = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   const updated = structuredClone(fixture);
   updated.items[0].text = '다른 곳에서 바꾼 내용';
   updated.items[0].edit.rev = 'd'.repeat(64);
@@ -746,7 +746,7 @@ test('independent edits finish out of order without closing or overwriting anoth
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {
     if(route.request().postDataJSON().id === 1) await held;
     await route.fulfill({status: 200, body: '{}'});
   });
@@ -760,7 +760,7 @@ test('independent edits finish out of order without closing or overwriting anoth
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
   assert.equal(await page.locator('#actions .edit-resume').count(), 2);
-  const commands = Object.fromEntries(requests.filter(r => r.url().includes('ntfy.sh')).map(r => [r.postDataJSON().id, JSON.parse(r.postDataJSON().text)]));
+  const commands = Object.fromEntries(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => [r.postDataJSON().id, JSON.parse(r.postDataJSON().text)]));
   const updated = structuredClone(fixture);
   updated.items[0].text = '첫 번째 수정';
   updated.edit_results = [{rid: commands[1].rid, id: 1, ok: true}];
@@ -800,7 +800,7 @@ test('a rejected inactive edit stays discoverable and cannot alter a different d
   assert.equal(await page.locator('#tl .dn[data-id="1"]').count(), 1);
   await page.locator('#editClose').click();
   await page.locator('#tl .ed[data-id="2"]').click();
-  const command = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const command = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   const updated = structuredClone(fixture);
   updated.items[0].text = '텔레그램에서 먼저 수정한 내용';
   updated.items[0].edit.rev = 'd'.repeat(64);
@@ -838,7 +838,7 @@ test('browser edits round-trip through the installed bot without changing real d
   await page.locator('#editTime').fill('11:00');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영'));
-  const body = requests.find(r => r.url().includes('ntfy.sh')).postDataJSON();
+  const body = requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON();
   const saved = bridge({db: initial.db, body});
   assert.equal(saved.db.items[0].id, 1);
   assert.equal(saved.db.items[0].text, '테스트상사 계약 검토');
@@ -872,11 +872,11 @@ test('each edit times out separately and a late success preserves newer unsent t
   await page.locator('#editText').fill(fixture.items[0].text);
   await page.locator('#editSave').click();
   assert.equal(await page.locator('#editor').isVisible(), true, 'reverting the draft cannot discard an unconfirmed request');
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 2);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 2);
   await page.locator('#editText').fill('늦은 결과 뒤에도 보관할 새 내용');
   await page.locator('#editClose').click();
   await page.locator('#actions .edit-resume[data-id="2"]').click();
-  const first = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const first = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   const updated = structuredClone(fixture);
   updated.items[0].text = '첫 요청으로 보낸 내용';
   updated.items[0].edit.rev = 'd'.repeat(64);
@@ -890,7 +890,7 @@ test('each edit times out separately and a late success preserves newer unsent t
   assert.equal(await page.locator('#editText').inputValue(), '늦은 결과 뒤에도 보관할 새 내용');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
-  const latest = JSON.parse(requests.filter(r => r.url().includes('ntfy.sh')).at(-1).postDataJSON().text);
+  const latest = JSON.parse(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postDataJSON().text);
   assert.equal(latest.rev, updated.items[0].edit.rev, 'a newer draft is compared with the version that was actually saved');
   assert.deepEqual(latest.changes, {text: '늦은 결과 뒤에도 보관할 새 내용'});
   await page.clock.fastForward(121000);
@@ -909,19 +909,19 @@ test('each edit times out separately and a late success preserves newer unsent t
 
 test('a failed edit keeps its draft and retry reuses the same request identity', async t => {
   const {page, requests} = await open(t);
-  await page.context().route('https://ntfy.sh/**', route => route.fulfill({status: 503, body: ''}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', route => route.fulfill({status: 503, body: ''}));
   await page.locator('#tl .ed[data-id="1"]').click();
   await page.locator('#editText').fill('실패해도 남길 내용');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => !document.getElementById('editSave').disabled);
   assert.equal(await page.locator('#editText').inputValue(), '실패해도 남길 내용');
   assert.match(await page.locator('#editState').innerText(), /확인하지 못/);
-  const first = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
-  await page.context().route('https://ntfy.sh/**', route => route.fulfill({status: 200, body: '{}'}));
+  const first = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', route => route.fulfill({status: 200, body: '{}'}));
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영'));
   await page.locator('#editForm').evaluate(form => form.requestSubmit());
-  const sent = requests.filter(r => r.url().includes('ntfy.sh')).map(r => JSON.parse(r.postDataJSON().text));
+  const sent = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => JSON.parse(r.postDataJSON().text));
   assert.equal(sent.length, 2, 'submitting again while waiting does not send another request');
   assert.equal(sent[1].rid, first.rid, 'ambiguous delivery can be retried safely');
 });
@@ -931,7 +931,7 @@ test('a delivery failure for a closed editor preserves its draft and retry ident
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {await held; await route.fulfill({status: 503, body: ''})});
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {await held; await route.fulfill({status: 503, body: ''})});
   await page.locator('#tl .ed[data-id="1"]').click();
   await page.locator('#editText').fill('전송 실패해도 보관할 내용');
   await page.locator('#editSave').click();
@@ -947,11 +947,11 @@ test('a delivery failure for a closed editor preserves its draft and retry ident
   await page.locator('#actions .edit-resume[data-id="1"]').click();
   assert.match(await page.locator('#editState').innerText(), /전송을 확인하지 못/);
   assert.equal(await page.locator('#editText').inputValue(), '전송 실패해도 보관할 내용');
-  const first = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
-  await page.context().route('https://ntfy.sh/**', route => route.fulfill({status: 200, body: '{}'}));
+  const first = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', route => route.fulfill({status: 200, body: '{}'}));
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
-  const retried = JSON.parse(requests.filter(r => r.url().includes('ntfy.sh')).at(-1).postDataJSON().text);
+  const retried = JSON.parse(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postDataJSON().text);
   assert.equal(retried.rid, first.rid);
 });
 
@@ -984,7 +984,7 @@ test('a stalled data refresh cannot leave independent editors locked indefinitel
     assert.equal(await page.locator('#editSave').isDisabled(), false);
     await page.locator('#editClose').click();
   }
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 2, 'a refresh timeout never resends edits automatically');
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 2, 'a refresh timeout never resends edits automatically');
 });
 
 test('a stalled unlock offers a clear retry after the data request times out', async t => {
@@ -1023,10 +1023,10 @@ test('an unconfirmed edit releases the form without losing its draft or retry id
   await page.waitForFunction(() => !document.getElementById('editSave').disabled);
   assert.equal(await page.locator('#editText').inputValue(), '확인이 늦어도 남길 내용');
   assert.match(await page.locator('#editState').innerText(), /아직 반영/);
-  const first = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const first = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
-  const sent = requests.filter(r => r.url().includes('ntfy.sh')).map(r => JSON.parse(r.postDataJSON().text));
+  const sent = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => JSON.parse(r.postDataJSON().text));
   assert.equal(sent.length, 2);
   assert.equal(sent[1].rid, first.rid);
 });
@@ -1080,7 +1080,7 @@ test('recurring and memo editors expose their real scheduling fields', async t =
   await page.locator('#editTime').fill('08:00');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영'));
-  const command = JSON.parse(requests.find(r => r.url().includes('ntfy.sh')).postDataJSON().text);
+  const command = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text);
   assert.deepEqual(command.changes, {time: '08:00', wd: 0});
 
   const other = await open(t);
@@ -1093,7 +1093,7 @@ test('recurring and memo editors expose their real scheduling fields', async t =
   assert.equal(await other.page.locator('#editTime').inputValue(), '');
   await other.page.locator('#editSave').click();
   assert.equal(await other.page.locator('#editor').isVisible(), false, 'saving an unchanged memo sends nothing');
-  assert.equal(other.requests.some(r => r.url().includes('ntfy.sh')), false);
+  assert.equal(other.requests.some(r => r.url().includes('schedule-relay.cgplaner.workers.dev')), false);
 });
 
 test('completion and editing for the same schedule cannot overlap', async t => {
@@ -1269,7 +1269,7 @@ test('completion keeps the selected occurrence date across reload and supports l
     await page.locator('#app').waitFor({state: 'visible'});
     await page.clock.runFor(5500);
     await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'));
-    const action = requests.find(r => r.url().includes('ntfy.sh')).postDataJSON();
+    const action = requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON();
     assert.equal(action.a, 'done');
     assert.equal(action.id, 4);
     assert.equal(action.text || '', supported ? day(1) : '', 'the signed request keeps the date selected before reopening');
@@ -1289,7 +1289,7 @@ test('browser completion saves the selected recurring occurrence even with older
   await page.locator('#nl .dn[data-id="1"]').click();
   await page.clock.runFor(5500);
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'));
-  const body = requests.find(r => r.url().includes('ntfy.sh')).postDataJSON();
+  const body = requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON();
   const saved = bridge({db: initial.db, body});
   assert.equal(saved.db.items[0].done_until, day(1), 'the real bot completes the selected tomorrow occurrence');
   assert.equal(saved.db.done_log[0].day, today);
@@ -1308,7 +1308,7 @@ test('completion can be undone and adding keeps the signed request flow', async 
   await page.locator('#sadd').fill('내일 자료 검토 #업무');
   await page.locator('#saddf button[type=submit]').click();
   await page.locator('#spend').waitFor({state: 'visible'});
-  const add = requests.find(r => r.url().includes('ntfy.sh'));
+  const add = requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev'));
   assert.ok(add, 'addition reaches the existing transport');
   const body = add.postDataJSON();
   assert.equal(body.a, 'add');
@@ -1324,7 +1324,7 @@ test('new text entered while an addition is sending is kept for the next submiss
     let release;
     const held = new Promise(resolve => {release = resolve});
     t.after(() => release());
-    await page.context().route('https://ntfy.sh/**', async route => {
+    await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {
       await held;
       await route.fulfill({status: 200, body: '{}'});
     });
@@ -1349,7 +1349,7 @@ test('completion waiting for undo survives reload and is sent exactly once', asy
   await page.locator('#app').waitFor({state: 'visible'});
   await page.clock.runFor(5500);
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'), null, {timeout: 1000});
-  const actions = requests.filter(r => r.url().includes('ntfy.sh')).map(r => r.postDataJSON());
+  const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => r.postDataJSON());
   assert.equal(actions.length, 1, 'one pending completion is delivered after reload');
   assert.equal(actions[0].a, 'done');
   assert.equal(actions[0].id, 1);
@@ -1358,7 +1358,7 @@ test('completion waiting for undo survives reload and is sent exactly once', asy
   await page.locator('#go').click();
   await page.locator('#app').waitFor({state: 'visible'});
   await page.clock.runFor(5500);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1, 'accepted requests are not resent');
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1, 'accepted requests are not resent');
 });
 
 test('accepted completion, snooze and deletion stay visible until a fresh snapshot confirms them', async t => {
@@ -1388,7 +1388,7 @@ test('accepted completion, snooze and deletion stay visible until a fresh snapsh
     const count = checks;
     await page.clock.runFor(12000);
     assert.equal(checks, count, 'confirmation stops the extra polling');
-    assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1, 'confirmation checks never repeat the action');
+    assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1, 'confirmation checks never repeat the action');
   }
 });
 
@@ -1400,7 +1400,7 @@ test('accepted actions resume result checks after reload and offer a read-only m
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'));
   const other = await page.context().newPage();
   const otherPosts = [];
-  other.on('request', r => {if(r.url().includes('ntfy.sh')) otherPosts.push(r)});
+  other.on('request', r => {if(r.url().includes('schedule-relay.cgplaner.workers.dev')) otherPosts.push(r)});
   await other.goto(base);
   await other.locator('#pw').fill('preview');
   await other.locator('#go').click();
@@ -1412,7 +1412,7 @@ test('accepted actions resume result checks after reload and offer a read-only m
   await page.locator('#app').waitFor({state: 'visible'});
   assert.match(await page.locator('#actions').innerText(), /반영 확인 중/);
   await page.clock.runFor(5500);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1);
   const check = page.getByRole('button', {name: '#1 반영 다시 확인', exact: true});
   await check.focus();
   const before = await page.evaluate(() => refreshApplied);
@@ -1425,7 +1425,7 @@ test('accepted actions resume result checks after reload and offer a read-only m
   await page.context().route('**/data.enc.json?*', route => route.fulfill({contentType: 'application/json', body: blob}));
   await page.getByRole('button', {name: '#1 반영 다시 확인', exact: true}).click();
   await page.locator('#actions').waitFor({state: 'hidden'});
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1);
   assert.equal(await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('schedule-actions'))).length), 0);
   await other.getByRole('button', {name: '#1 반영 다시 확인', exact: true}).click();
   await other.locator('#actions').waitFor({state: 'hidden'});
@@ -1442,7 +1442,7 @@ test('finishing an edit does not cancel a different completion result check', as
   await page.locator('#editText').fill('완료와 따로 확인할 수정');
   await page.locator('#editSave').click();
   await page.waitForFunction(() => document.getElementById('editState').textContent.includes('반영 결과'));
-  const command = JSON.parse(requests.find(r => r.url().includes('ntfy.sh') && r.postDataJSON().a === 'edit').postDataJSON().text);
+  const command = JSON.parse(requests.find(r => r.url().includes('schedule-relay.cgplaner.workers.dev') && r.postDataJSON().a === 'edit').postDataJSON().text);
   const updated = structuredClone(fixture);
   updated.items[1].text = command.changes.text;
   updated.edit_results = [{rid: command.rid, id: 2, ok: true}];
@@ -1455,7 +1455,7 @@ test('finishing an edit does not cancel a different completion result check', as
   blob = await encryptFixture(updated);
   await page.clock.runFor(5500);
   await page.locator('#actions').waitFor({state: 'hidden'});
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 2);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 2);
 });
 
 test('delayed confirmation backs off and eventually releases an unconfirmed optimistic state', async t => {
@@ -1482,7 +1482,7 @@ test('delayed confirmation backs off and eventually releases an unconfirmed opti
   await page.clock.fastForward(900000);
   await page.waitForFunction(() => document.getElementById('actions').hidden && document.querySelector('#tl .dn[data-id="1"]'));
   assert.match(await page.locator('#toast').innerText(), /반영을 확인하지 못/);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1, 'even a long outage never automatically repeats a completion');
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1, 'even a long outage never automatically repeats a completion');
 });
 
 test('each pending action can be undone even after another action is queued', async t => {
@@ -1499,7 +1499,7 @@ test('each pending action can be undone even after another action is queued', as
   assert.equal(await page.locator('#tl .dn[data-id="1"]').count(), 1);
   await page.clock.runFor(5500);
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'), null, {timeout: 1000});
-  const actions = requests.filter(r => r.url().includes('ntfy.sh')).map(r => r.postDataJSON());
+  const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => r.postDataJSON());
   assert.deepEqual(actions.map(x => x.id), [2]);
 });
 
@@ -1517,7 +1517,7 @@ test('forgetting the device cancels actions that have not been sent', async t =>
   await page.clock.runFor(5500);
   assert.equal(await page.locator('#lock').isVisible(), true);
   assert.equal(await page.locator('#toast').isVisible(), false);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 0);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 0);
 });
 
 test('a stalled addition releases the form and keeps the unsent text', async t => {
@@ -1526,12 +1526,12 @@ test('a stalled addition releases the form and keeps the unsent text', async t =
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {
     await held;
     await route.fulfill({status: 200, body: '{}'});
   });
   await page.locator('#sadd').fill('끊겨도 남아 있어야 할 내용');
-  const sent = page.waitForRequest('https://ntfy.sh/**');
+  const sent = page.waitForRequest('https://schedule-relay.cgplaner.workers.dev/**');
   await page.locator('#saddf button[type=submit]').click();
   await sent;
   await page.clock.runFor(16000);
@@ -1547,7 +1547,7 @@ test('multiple delivery errors stay visible beside another action and survive it
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {
     if(route.request().postDataJSON().id !== 3) return route.fulfill({status: 503, body: ''});
     await held;
     await route.fulfill({status: 200, body: '{}'});
@@ -1570,7 +1570,7 @@ test('multiple delivery errors stay visible beside another action and survive it
   await page.clock.runFor(8500);
   assert.equal(await notice.count(), 0, 'the error notice expires without removing the remaining result check');
   assert.match(await page.locator('#actions').innerText(), /#3 완료 반영 확인 중/);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 3);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 3);
 });
 
 test('an expired result check remains readable beside an unsent edit draft', async t => {
@@ -1594,7 +1594,7 @@ test('an expired result check remains readable beside an unsent edit draft', asy
 test('failed action delivery restores the task and clears the pending undo state', async t => {
   const {page} = await open(t);
   await page.clock.install();
-  await page.context().route('https://ntfy.sh/**', route => route.fulfill({status: 503, body: ''}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', route => route.fulfill({status: 503, body: ''}));
   await page.locator('#tl .dn[data-id="1"]').click();
   await page.clock.runFor(5500);
   await page.waitForFunction(() => document.getElementById('toast').textContent.includes('전송을 확인하지 못'), null, {timeout: 1500});
@@ -1622,7 +1622,7 @@ test('snoozing and memo deletion keep their action type across reload', async t 
     await page.locator('#app').waitFor({state: 'visible'});
     await page.clock.runFor(5500);
     await page.waitForFunction(() => document.getElementById('toast').textContent.includes('보냈어요'), null, {timeout: 1500});
-    const actions = requests.filter(r => r.url().includes('ntfy.sh')).map(r => r.postDataJSON());
+    const actions = requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).map(r => r.postDataJSON());
     assert.deepEqual(actions.map(x => [x.a, x.id]), [[a, id]]);
   }
 });
@@ -1644,11 +1644,11 @@ test('closing a page during delivery never automatically repeats the request', a
   let release;
   const held = new Promise(resolve => {release = resolve});
   t.after(() => release());
-  await page.context().route('https://ntfy.sh/**', async route => {
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**', async route => {
     await held;
     await route.fulfill({status: 200, body: '{}'});
   });
-  const sent = page.waitForRequest('https://ntfy.sh/**');
+  const sent = page.waitForRequest('https://schedule-relay.cgplaner.workers.dev/**');
   await page.locator('#tl .dn[data-id="1"]').click();
   await page.clock.runFor(5500);
   await sent;
@@ -1658,7 +1658,7 @@ test('closing a page during delivery never automatically repeats the request', a
   await page.locator('#app').waitFor({state: 'visible'});
   release();
   await page.clock.runFor(5500);
-  assert.equal(requests.filter(r => r.url().includes('ntfy.sh')).length, 1);
+  assert.equal(requests.filter(r => r.url().includes('schedule-relay.cgplaner.workers.dev')).length, 1);
   assert.match(await page.locator('#toast').innerText(), /확인/);
   assert.equal(await page.locator('#tl .dn[data-id="1"]').count(), 1, 'unconfirmed actions are not shown as completed');
 });
@@ -1812,7 +1812,7 @@ test('audit fixes: daily and weekday rules are editable and never overdue', asyn
   assert.equal(await page.locator('#editDate').isVisible(),false);
   await page.locator('#editTime').fill('10:30');await page.locator('#editSave').click();
   await page.waitForFunction(()=>document.getElementById('editState').textContent.includes('반영 결과'));
-  assert.deepEqual(JSON.parse(requests.find(r=>r.url().includes('ntfy.sh')).postDataJSON().text).changes,{time:'10:30'});
+  assert.deepEqual(JSON.parse(requests.find(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON().text).changes,{time:'10:30'});
 });
 
 test('audit fixes: additions wait for their receipt and keep failures after reload', async t => {
@@ -1820,7 +1820,7 @@ test('audit fixes: additions wait for their receipt and keep failures after relo
   const {page,requests}=await open(t,{}, {payload});
   await page.locator('#sadd').fill('내일 주간 업무 계획 정리');await page.locator('#saddf button[type=submit]').click();
   await page.waitForFunction(()=>!document.querySelector('#saddf button[type=submit]').disabled);
-  const body=requests.find(r=>r.url().includes('ntfy.sh')).postDataJSON();assert.equal(body.a,'create');
+  const body=requests.find(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).postDataJSON();assert.equal(body.a,'create');
   const command=JSON.parse(body.text);assert.match(command.rid,/^[a-f0-9-]{36}$/);
   await page.evaluate(()=>render());assert.equal(await page.locator('#spend').isVisible(),true,'old same-title task is not a receipt');
   payload.add_results=[{rid:command.rid,ok:false,message:'날짜를 확인해 주세요.'}];
@@ -1835,14 +1835,14 @@ test('audit fixes: additions wait for their receipt and keep failures after relo
 test('audit fixes: unconfirmed addition survives timeout and retry keeps identity', async t => {
   const payload={...structuredClone(fixture),add_receipts:1,add_results:[]};
   const {page,requests}=await open(t,{}, {payload});await page.clock.install();
-  await page.context().route('https://ntfy.sh/**',route=>route.fulfill({status:503,body:''}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**',route=>route.fulfill({status:503,body:''}));
   await page.locator('#sadd').fill('내일 새 일정');await page.locator('#saddf button[type=submit]').click();
   await page.waitForFunction(()=>!document.querySelector('#saddf button[type=submit]').disabled);
-  let posts=requests.filter(r=>r.url().includes('ntfy.sh'));const first=JSON.parse(posts[0].postDataJSON().text);
+  let posts=requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev'));const first=JSON.parse(posts[0].postDataJSON().text);
   await page.clock.fastForward(601000);assert.equal(await page.locator('#spend').isVisible(),true);
-  await page.context().route('https://ntfy.sh/**',route=>route.fulfill({status:200,body:'{}'}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**',route=>route.fulfill({status:200,body:'{}'}));
   await page.locator('#saddf button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#saddf button[type=submit]').disabled);
-  posts=requests.filter(r=>r.url().includes('ntfy.sh'));assert.equal(JSON.parse(posts.at(-1).postDataJSON().text).rid,first.rid);
+  posts=requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev'));assert.equal(JSON.parse(posts.at(-1).postDataJSON().text).rid,first.rid);
   const blob=await encryptFixture({...payload,add_results:[{rid:first.rid,ok:true,id:90}]});
   await page.context().route('**/data.enc.json?*',route=>route.fulfill({contentType:'application/json',body:blob}));
   await page.evaluate(()=>reload());assert.equal(await page.locator('#spend').isVisible(),false);
@@ -1857,10 +1857,10 @@ test('audit fixes: failed push registration remains reconnectable until bot conf
     Object.defineProperty(window,'PushManager',{value:class {}});
     Object.defineProperty(window,'Notification',{value:class {static permission='granted';static async requestPermission(){return 'granted'}}});
   });
-  await page.context().route('https://ntfy.sh/**',route=>route.fulfill({status:503,body:''}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**',route=>route.fulfill({status:503,body:''}));
   await page.locator('#pushb').click();await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('켜지 못'));
   await page.evaluate(()=>pushState());assert.equal(await page.locator('#pushc').isVisible(),true);
-  await page.context().route('https://ntfy.sh/**',route=>route.fulfill({status:200,body:'{}'}));
+  await page.context().route('https://schedule-relay.cgplaner.workers.dev/**',route=>route.fulfill({status:200,body:'{}'}));
   await page.locator('#pushb').click();await page.evaluate(()=>pushState());assert.equal(await page.locator('#pushc').isVisible(),true);
   const {createHash}=require('node:crypto');payload.push.registered=[createHash('sha256').update('https://push.invalid/test').digest('hex')];
   const blob=await encryptFixture(payload);await page.context().route('**/data.enc.json?*',route=>route.fulfill({contentType:'application/json',body:blob}));
@@ -1948,10 +1948,10 @@ test('memo voice writes only its own input and waits for confirmation', async t=
   assert.equal(await page.locator('#sadd').inputValue(),'');
   assert.equal(await page.locator('#maddf button[type=submit]').isDisabled(),true);
   await page.locator('#mvoice').click();await page.evaluate(()=>speechInstances[0].onend());
-  assert.equal(requests.some(r=>r.url().includes('ntfy.sh')),false);
+  assert.equal(requests.some(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')),false);
   await page.locator('#maddf button[type=submit]').click();
   await page.waitForFunction(()=>!document.getElementById('madd').value);
-  assert.match(JSON.parse(requests.find(r=>r.url().includes('ntfy.sh')).postData()).text,/#메모 우유 사기/);
+  assert.match(JSON.parse(requests.find(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).postData()).text,/#메모 우유 사기/);
 });
 
 test('recent search keeps ten deduplicated encrypted terms across reload',async t=>{
@@ -1980,7 +1980,7 @@ test('memo detail sends archive patch and renders confirmed archive separately',
   if(process.env.UI_SCREENSHOTS)await page.screenshot({path:join(process.env.UI_SCREENSHOTS,'memo-archive-detail.png')});
   await page.locator('#editArchive').click();
   await page.waitForFunction(()=>document.getElementById('editState').textContent.includes('결과'));
-  const req=JSON.parse(requests.find(r=>r.url().includes('ntfy.sh')).postData());const command=JSON.parse(req.text);
+  const req=JSON.parse(requests.find(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).postData());const command=JSON.parse(req.text);
   assert.deepEqual(command.changes,{archived:true});
   payload.memos[0].archived=true;payload.memos[0].edit.rev='d'.repeat(64);
   payload.edit_results=[{id:8,rid:command.rid,ok:true}];
@@ -1993,7 +1993,7 @@ test('memo detail sends archive patch and renders confirmed archive separately',
   assert.match(await page.locator('#editArchive').innerText(),/보관 해제/);
   await page.locator('#editArchive').click();
   await page.waitForFunction(()=>document.getElementById('editState').textContent.includes('결과'));
-  const restore=JSON.parse(requests.filter(r=>r.url().includes('ntfy.sh')).at(-1).postData());
+  const restore=JSON.parse(requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postData());
   assert.deepEqual(JSON.parse(restore.text).changes,{archived:false});
 });
 
@@ -2005,7 +2005,7 @@ test('memo tools save pin and checklist, toggle an item, and convert without cop
   await page.locator('#editPin').click();await page.locator('#editChecklist').fill('우유\n빵');
   await page.locator('#editSave').click();
   await page.waitForFunction(()=>document.getElementById('editState').textContent.includes('결과'));
-  let cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('ntfy.sh')).at(-1).postData()).text);
+  let cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postData()).text);
   assert.deepEqual(cmd.changes,{pinned:true,checklist:'우유\n빵'});
   async function update(){const blob=await encryptFixture(payload);await page.context().route('**/data.enc.json?*',r=>r.fulfill({contentType:'application/json',body:blob}));await page.evaluate(()=>reload())}
   Object.assign(payload.memos[0],{pinned:true,checklist:'우유\n빵'});payload.memos[0].edit.rev='d'.repeat(64);payload.edit_results=[{id:8,rid:cmd.rid,ok:true}];await update();
@@ -2013,7 +2013,7 @@ test('memo tools save pin and checklist, toggle an item, and convert without cop
   if(process.env.UI_SCREENSHOTS)await page.screenshot({path:join(process.env.UI_SCREENSHOTS,'pinned-checklist.png')});
   await page.locator('#mlPinned .memo-check').first().check();
   await page.waitForFunction(()=>[...edits.values()].some(x=>x.sent));
-  cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('ntfy.sh')).at(-1).postData()).text);
+  cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postData()).text);
   assert.deepEqual(cmd.changes,{checklist:'[x] 우유\n빵'});
   payload.memos[0].checklist='[x] 우유\n빵';payload.memos[0].edit.rev='e'.repeat(64);payload.edit_results=[{id:8,rid:cmd.rid,ok:true}];await update();
   await page.locator('#mlPinned .ed').click();await page.locator('#editConvert').click();
@@ -2021,7 +2021,7 @@ test('memo tools save pin and checklist, toggle an item, and convert without cop
   if(process.env.UI_SCREENSHOTS)await page.screenshot({path:join(process.env.UI_SCREENSHOTS,'memo-convert.png')});
   await page.locator('#editSave').click();
   await page.waitForFunction(()=>document.getElementById('editState').textContent.includes('결과'));
-  cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('ntfy.sh')).at(-1).postData()).text);
+  cmd=JSON.parse(JSON.parse(requests.filter(r=>r.url().includes('schedule-relay.cgplaner.workers.dev')).at(-1).postData()).text);
   assert.equal(cmd.changes.to_schedule,true);assert.equal(cmd.changes.date,day(1));
   const memo=payload.memos.pop();payload.items.push({...memo,k:'o',kind:'once',memo:false,pinned:false,date:day(1),edit:{...memo.edit,rev:'f'.repeat(64),kind:'once',memo:false,date:day(1)}});payload.edit_results=[{id:8,rid:cmd.rid,ok:true}];await update();
   assert.equal(await page.locator('#mlPinned .ed').count(),0);await page.locator('#tabS').click();
