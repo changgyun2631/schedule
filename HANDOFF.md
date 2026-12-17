@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-12-17 11:40 | Claude | 상단 사용법 도움말 버튼
+- **변경 파일**: `index.html`(`.help-btn`·`.brand-tools` 헤더, `<dialog id="help">`, `helpBtn`/`helpClose` 핸들러, 관련 CSS)
+- **핵심 변경**: 헤더 '일정관리' 옆에 작은 `?` 버튼. 누르면 네이티브 모달(`showModal`)로 사용법 표시: 일정 넣는 문법, 완료·미루기·삭제(웹은 `#46 삭제해줘`처럼 '해줘'까지 써야 삭제로 인식 — 안 쓰면 새 일정으로 추가됨), 상태 표시 뜻, 텔레그램 전용 `@` 명령. 내용 출처는 `할일봇/bot.py`의 `HELP_TEXT`와 `index.html`의 `deleteEnding`.
+- **결정 이유**: 기존 `#editor` 다이얼로그 스타일(`.editor`, `.edit-head`)을 재사용해 모바일에서 아래 시트로 뜬다. 바깥 눌러 닫기는 `closedby="any"` + 사파리용 대체 코드.
+- **검증**: 로컬 서버로 모바일(375px)·데스크톱에서 열기/닫기·포커스 복귀·본문 스크롤 확인, 인라인 스크립트 문법 검사 통과. **미검증**: 실제 폰(PWA) 화면, `tests/ui.test.cjs`(playwright 없음).
+- **다음 할 일**: 봇 명령이 바뀌면 도움말 문구도 같이 고치기. 없으면 없음.
+
 ## 2026-12-17 10:40 | Claude | 웹 완료/삭제 전송 실패 → Cloudflare 중계로 전환
 - **변경 파일**: `index.html`(`RELAY` 상수, `sendAct`의 fetch 주소), `tests/ui.test.cjs`(모킹 주소 ntfy.sh → 중계), `relay/worker.js`·`relay/wrangler.toml`(신규)
 - **핵심 변경**: 앱이 `ntfy.sh`로 직접 POST하던 것을 `https://schedule-relay.cgplaner.workers.dev/<topic>`으로 보낸다. Worker가 출처(`https://changgyun2631.github.io`)와 주소(비밀값 `TOPIC`)를 확인한 뒤 서버에서 `ntfy.sh`로 전달한다. 봇(`할일봇/bot.py`)은 그대로이고 ntfy를 그대로 폴링한다.

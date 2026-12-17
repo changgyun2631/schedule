@@ -49,7 +49,17 @@ ul{list-style:none;margin:0;padding:0}
 .ed{display:block;width:100%;min-width:0;min-height:44px;text-align:left;padding:0;border:0;background:transparent;line-height:inherit}
 .ed .tx{display:block;position:relative;padding-right:20px}.edit-icon{position:absolute;right:0;top:6px;width:14px;height:14px;color:var(--mut)}
 .editor{width:480px;max-width:calc(100% - 32px);padding:0;border:1px solid var(--ln);border-radius:24px;color:var(--tx);background:var(--card);box-shadow:var(--nav-shadow)}
-.editor::backdrop{background:#071f2bcc}
+.editor::backdrop{background:#071f2bcc;overflow:hidden;overscroll-behavior:contain}
+dialog:modal{overscroll-behavior:contain}
+.brand-tools{display:flex;align-items:center;gap:8px}
+.help-btn{position:relative;flex:none;width:26px;height:26px;padding:0;border:1px solid var(--ln);border-radius:50%;background:transparent;color:var(--mut);font-size:13px;font-weight:700;line-height:1;cursor:pointer}
+.help-btn::after{content:"";position:absolute;inset:-9px}
+.help-body{padding:8px 24px 24px;font-size:14px;line-height:1.65}
+.help-body h3{margin:20px 0 6px;font-size:14px;color:var(--acc)}
+.help-body dl{margin:0}
+.help-body dt{margin-top:10px;font-weight:600}.help-body dd{margin:2px 0 0;color:var(--mut)}
+.help-body p{margin:6px 0;color:var(--mut)}
+.help-body code{font:inherit;font-weight:600;color:var(--tx);background:var(--accbg);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .edit-form{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
 .edit-head,.edit-foot{flex-shrink:0;background:var(--card)}
 .edit-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;border-bottom:1px solid var(--ln)}
@@ -300,7 +310,7 @@ body:has(#actions:not([hidden])) #toast{display:none}
 
 <section id="app" hidden>
   <header class="app-head">
-    <div class="brand"><img src="icons/cg-planer.svg" width="140" height="39" alt="CG PLANER"><span class="brand-product" id="copyUrl" role="button" tabindex="0" title="주소 복사">일정관리</span></div>
+    <div class="brand"><img src="icons/cg-planer.svg" width="140" height="39" alt="CG PLANER"><span class="brand-tools"><span class="brand-product" id="copyUrl" role="button" tabindex="0" title="주소 복사">일정관리</span><button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-label="사용법 도움말" title="사용법">?</button></span></div>
     <nav class="tabs" role="tablist" aria-label="화면">
       <button class="tab on" id="tabS" role="tab" aria-controls="vSch" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>일정</span></button>
       <button class="tab" id="tabM" role="tab" aria-controls="vMemo" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-memo"/></svg><span>메모장</span><i id="mcnt"></i></button>
@@ -404,6 +414,43 @@ body:has(#actions:not([hidden])) #toast{display:none}
     </fieldset></div>
     <footer class="edit-foot"><p id="editDraftWarning" class="edit-state error" role="status" hidden></p><p id="editState" class="edit-state" role="status"></p><button id="editLatest" class="edit-latest" type="button" hidden>최신 내용 불러오기</button><button id="editDiscard" class="edit-latest" type="button" hidden>초안 버리기</button><button id="editPin" class="edit-latest" type="button" aria-pressed="false" hidden>상단 고정</button><button id="editConvert" class="edit-latest" type="button" hidden>일정으로 전환</button><button id="editArchive" class="edit-latest" type="button" hidden>보관으로 보내기</button><button id="editSave" class="go" type="submit">저장</button></footer>
   </form>
+</dialog>
+<dialog id="help" class="editor" closedby="any" aria-labelledby="helpTitle">
+  <div class="edit-form">
+    <header class="edit-head"><h1 id="helpTitle" style="margin:0;font-size:20px">사용법</h1><button class="edit-close" id="helpClose" type="button" aria-label="사용법 닫기" autofocus>×</button></header>
+    <div class="edit-body help-body">
+      <h3>일정 넣기 — 맨 위 입력칸에 글로 적고 「추가」</h3>
+      <dl>
+        <dt><code>내일 3시 반 회의</code></dt><dd>날짜·시간은 말하듯 적으면 돼요</dd>
+        <dt><code>12/20 14:30 미팅 #업무</code></dt><dd>끝에 #업무 #미팅 #차량 #개인 #경기 #기타로 분류</dd>
+        <dt><code>10월 20일 오후 2시 미팅</code></dt><dd><code>20일 13시 미팅</code>도 돼요</dd>
+        <dt><code>+3 반품</code></dt><dd>3일 뒤</dd>
+        <dt><code>매달 25 카드값</code></dt><dd><code>매주 월 분리수거</code> · <code>매일 7시반 달리기</code> · <code>평일 09:00 약 먹기</code></dd>
+        <dt><code>#메모 우유 사기</code></dt><dd>메모로 저장. 메모장 탭에서는 #메모를 안 붙여도 돼요. 지난 날짜도 메모로 저장돼요</dd>
+      </dl>
+      <h3>완료 · 미루기 · 삭제</h3>
+      <dl>
+        <dt>완료 / 미루기</dt><dd>일정 옆 버튼을 눌러요. 5초 안에는 「되돌리기」가 가능하고, 미루기는 내일로 가요</dd>
+        <dt>삭제</dt><dd>입력칸에 <code>#46 삭제해줘</code> 또는 <code>20일 책 반납하기 삭제해줘</code>. 번호는 일정 옆 #숫자예요. <b>「해줘」까지 써야</b> 삭제로 인식해요(안 쓰면 새 일정으로 추가돼요)</dd>
+        <dt>고치기</dt><dd>일정 글자를 누르면 내용·날짜·시간·분류를 바꿀 수 있어요</dd>
+      </dl>
+      <h3>화면 아래 상태 표시</h3>
+      <p>「반영 확인 중」은 내 PC의 봇이 처리하는 중이에요. 보통 몇 초~1분이면 끝나요. 오래 걸리면 「다시 확인」을 눌러요. PC가 꺼져 있거나 인터넷이 끊기면 반영되지 않아요.</p>
+      <h3>텔레그램에서만 되는 명령</h3>
+      <dl>
+        <dt><code>@오늘</code> <code>@이번주</code></dt><dd>오늘 할 일(+밀린 일) · 오늘~일요일</dd>
+        <dt><code>@리스트</code> <code>@리스트 7</code></dt><dd>앞으로 30일 · 7일</dd>
+        <dt><code>@업무</code> <code>@미팅</code> …</dt><dd>그 분류만 30일치</dd>
+        <dt><code>@밀린</code> <code>@다음</code></dt><dd>밀린 일 · 바로 다음 일정과 남은 시간</dd>
+        <dt><code>@완료함</code></dt><dd>최근 7일 끝낸 일</dd>
+        <dt><code>@검색 병원</code></dt><dd>일정·메모에서 검색</dd>
+        <dt><code>목록</code> <code>메모</code></dt><dd>남은 일 전체(번호) · 메모장</dd>
+        <dt><code>완료 N</code> <code>삭제 N</code></dt><dd>번호로 처리. <code>미루기 N</code> · <code>@미루기 N 금요일</code></dd>
+        <dt><code>분류 N 차량</code></dt><dd><code>@수정 N 새 내용</code>으로 내용 바꾸기</dd>
+        <dt><code>@help</code></dt><dd>텔레그램에서 이 명령 목록 보기</dd>
+      </dl>
+    </div>
+  </div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 </main>
@@ -830,6 +877,9 @@ function openEdit(id,fresh=false){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.ed,.edit-resume');if(b)openEdit(+b.dataset.id)});
 $('editClose').onclick=()=>$('editor').close();
+$('helpBtn').onclick=()=>$('help').showModal();$('helpClose').onclick=()=>$('help').close();
+// closedby="any"(바깥을 눌러 닫기)를 모르는 브라우저(사파리)용: 누르고 뗀 자리가 모두 바깥일 때만 닫는다
+if(!('closedBy' in HTMLDialogElement.prototype)){const d=$('help'),out=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let down=false;d.addEventListener('pointerdown',e=>{down=out(e)});d.addEventListener('pointerup',e=>{if(down&&out(e))d.close()})}
 $('editDiscard').onclick=()=>{if(!editing||editing.command)return;edits.delete(editing.id);editing=null;$('editor').close();actionStatus();saveDrafts()};
 $('editor').addEventListener('keydown',e=>{
   if(e.key!=='Tab')return;
