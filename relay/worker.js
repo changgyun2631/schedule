@@ -10,14 +10,19 @@ export default {
       'Access-Control-Allow-Headers': 'Content-Type',
       'Vary': 'Origin',
     };
-    const reply = (status, body = '') => new Response(body, { status, headers: cors });
+    const reply = (status, body = '') => {
+      console.log(JSON.stringify({ status, method: req.method, origin: req.headers.get('Origin'), body }));   // 비밀 주소는 기록하지 않는다
+      return new Response(body, { status, headers: cors });
+    };
     if (req.method === 'OPTIONS') return reply(204);
     if (req.method !== 'POST') return reply(405);
     if (req.headers.get('Origin') !== ORIGIN) return reply(403, 'origin');
-    if (new URL(req.url).pathname !== '/' + env.TOPIC) return reply(404);
+    if (new URL(req.url).pathname !== '/' + env.TOPIC) return reply(404, 'path');
     const body = await req.text();
     if (body.length > 4000) return reply(413);
-    const r = await fetch('https://ntfy.sh/' + env.TOPIC, { method: 'POST', body });
+    let r;
+    try { r = await fetch('https://ntfy.sh/' + env.TOPIC, { method: 'POST', body }); }
+    catch (e) { return reply(502, 'fetch ' + e); }
     return reply(r.ok ? 200 : 502, r.ok ? '{}' : 'ntfy ' + r.status);
   },
 };
