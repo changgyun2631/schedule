@@ -20,9 +20,16 @@ export default {
     if (new URL(req.url).pathname !== '/' + env.TOPIC) return reply(404, 'path');
     const body = await req.text();
     if (body.length > 4000) return reply(413);
-    let r;
-    try { r = await fetch('https://ntfy.sh/' + env.TOPIC, { method: 'POST', body }); }
-    catch (e) { return reply(502, 'fetch ' + e); }
+    // ntfy.sh가 Cloudflare 공용 주소에 429(한도)를 가끔 준다 → 한도·서버 오류만 짧게 쉬며 다시 시도
+    let r, err;
+    for (let i = 0; i < 6; i++) {
+      try { r = await fetch('https://ntfy.sh/' + env.TOPIC, { method: 'POST', body }); err = null; }
+      catch (e) { r = null; err = e; }
+      if (r && r.ok) break;
+      if (r && r.status !== 429 && r.status < 500) break;
+      await new Promise(done => setTimeout(done, 400 * (i + 1)));
+    }
+    if (!r) return reply(502, 'fetch ' + err);
     return reply(r.ok ? 200 : 502, r.ok ? '{}' : 'ntfy ' + r.status);
   },
 };
