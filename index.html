@@ -607,7 +607,7 @@ function scheduleAction(k){
     const [,sent,cmd]=ACT[p.a];
     p.state='sending';saveQueued();actionStatus();
     try{await sendAct(p.a,{id:p.id,...(p.a==='done'&&data.done_dates===1?{text:p.date}:{})});if(queued.get(k)!==p)return;p.state='checking';p.sentAt=Date.now();saveQueued();savePend();render();scheduleChangeCheck(3000);toast(`#${p.id} ${sent} 보냈어요 · 곧 반영돼요`,4000)}
-    catch(_){if(leaving||queued.get(k)!==p)return;queued.delete(k);pend.delete(k);saveQueued();savePend();render();toast(`#${p.id} ${cmd} 전송을 확인하지 못했어요. 일정 상태를 먼저 확인해 주세요.`,8000,true)}
+    catch(err){if(leaving||queued.get(k)!==p)return;queued.delete(k);pend.delete(k);saveQueued();savePend();render();const why=err?.name==='AbortError'?'시간 초과':/^\d{3}$/.test(err?.message)?'서버 응답 '+err.message:'연결 안 됨';toast(`#${p.id} ${cmd} 전송을 확인하지 못했어요(${why}). 일정 상태를 먼저 확인해 주세요.`,8000,true)}
   },Math.max(0,p.ts+5000-Date.now())));
 }
 function queueAction(a,id,date,rec=false){
